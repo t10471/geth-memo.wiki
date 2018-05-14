@@ -48,6 +48,7 @@ func SetNodeConfig(ctx *cli.Context, cfg *node.Config) {
 
 ## makeFullNode > makeConfigNode > SetNodeConfig > SetP2PConfig
 ```go
+func SetP2PConfig(ctx *cli.Context, cfg *p2p.Config) {
 	// PrivateKeyの設定
 	setNodeKey(ctx, cfg)
 	setNAT(ctx, cfg)
@@ -55,9 +56,11 @@ func SetNodeConfig(ctx *cli.Context, cfg *node.Config) {
 	// Ethereum Discovery Protocol用のbootstrapノードの設定
 	setBootstrapNodes(ctx, cfg)
 	setBootstrapNodesV5(ctx, cfg)
+	...
 	// light mode (client or server) の判定
 	// DiscoveryV5を使うか判定
 	// developer mode (p2pしない) 判定
+}
 ```
 
 ### makeFullNode > makeConfigNode > SetNodeConfig > SetP2PConfig > setIPC

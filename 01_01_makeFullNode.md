@@ -5,6 +5,16 @@ configを作成
 
 ## config
 ```go
+func makeConfigNode(ctx *cli.Context) (*node.Node, gethConfig) {
+	...
+	cfg := gethConfig{
+		Eth:       eth.DefaultConfig,
+		Shh:       whisper.DefaultConfig,
+		Node:      defaultNodeConfig(),
+		Dashboard: dashboard.DefaultConfig,
+	}
+	...
+}
 type gethConfig struct {
 	Eth       eth.Config
 	Shh       whisper.Config
@@ -21,12 +31,6 @@ func defaultNodeConfig() node.Config {
 	cfg.IPCPath = "geth.ipc"
 	return cfg
 }
-	cfg := gethConfig{
-		Eth:       eth.DefaultConfig,
-		Shh:       whisper.DefaultConfig,
-		Node:      defaultNodeConfig(),
-		Dashboard: dashboard.DefaultConfig,
-	}
 ```
 
 ## makeFullNode > makeConfigNode > SetNodeConfig

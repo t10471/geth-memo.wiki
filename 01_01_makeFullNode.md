@@ -4,7 +4,7 @@
 configを作成
 
 ## config
-```
+```go
 type gethConfig struct {
 	Eth       eth.Config
 	Shh       whisper.Config
@@ -30,7 +30,7 @@ func defaultNodeConfig() node.Config {
 ```
 
 ## makeFullNode > makeConfigNode > SetNodeConfig
-```
+```go
 	SetP2PConfig(ctx, &cfg.P2P)
 	setIPC(ctx, cfg)
 	setHTTP(ctx, cfg)
@@ -191,7 +191,6 @@ func (am *Manager) update() {
 		}
 	}
 }
-
 ```
 
 BackendのSubscribeはKeyStoreの。  
@@ -230,7 +229,6 @@ type Feed struct {
 	etype  reflect.Type
 	closed bool
 }
-
 
 func (f *Feed) Subscribe(channel interface{}) Subscription {
 	f.once.Do(f.init)

@@ -67,8 +67,36 @@ func SetP2PConfig(ctx *cli.Context, cfg *p2p.Config) {
 geth console等でしようするIPCPathを設定する
 
 ## makeFullNode > makeConfigNode > node.New
-### AccountManagerを作る
-makeAccountManager(conf)
+}
+AccountManagerを作る
+// New creates a new P2P node, ready for protocol registration.
+func New(conf *Config) (*Node, error) {
+	...
+	// Ensure that the AccountManager method works before the node has started.
+	// We rely on this in cmd/geth.
+	am, ephemeralKeystore, err := makeAccountManager(conf)
+	if err != nil {
+		return nil, err
+	}
+	if conf.Logger == nil {
+		conf.Logger = log.New()
+	}
+	// Note: any interaction with Config that would create/touch files
+	// in the data directory or instance directory is delayed until Start.
+	return &Node{
+		accman:            am,
+		ephemeralKeystore: ephemeralKeystore,
+		config:            conf,
+		serviceFuncs:      []ServiceConstructor{},
+		ipcEndpoint:       conf.IPCEndpoint(),
+		httpEndpoint:      conf.HTTPEndpoint(),
+		wsEndpoint:        conf.WSEndpoint(),
+		eventmux:          new(event.TypeMux),
+		log:               conf.Logger,
+	}, nil
+}
+```
+## makeFullNode > makeConfigNode > node.New > makeAccountManager
 
 BackendとKeystoreを作成
 下のデータを作成している

@@ -35,11 +35,15 @@ func defaultNodeConfig() node.Config {
 
 ## makeFullNode > makeConfigNode > SetNodeConfig
 ```go
+func SetNodeConfig(ctx *cli.Context, cfg *node.Config) {
 	SetP2PConfig(ctx, &cfg.P2P)
 	setIPC(ctx, cfg)
 	setHTTP(ctx, cfg)
 	setWS(ctx, cfg)
 	setNodeUserIdent(ctx, cfg)
+	...
+	// cfgの設定が続く
+}
 ```
 
 ## makeFullNode > makeConfigNode > SetNodeConfig > SetP2PConfig

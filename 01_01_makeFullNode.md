@@ -39,11 +39,12 @@ func defaultNodeConfig() node.Config {
 ```
 
 ## makeFullNode > makeConfigNode > SetNodeConfig > SetP2PConfig
-```
+```go
+	// PrivateKeyの設定
 	setNodeKey(ctx, cfg)
 	setNAT(ctx, cfg)
 	setListenAddress(ctx, cfg)
-	// 起動nodeの決定?
+	// Ethereum Discovery Protocol用のbootstrapノードの設定
 	setBootstrapNodes(ctx, cfg)
 	setBootstrapNodesV5(ctx, cfg)
 	// light mode (client or server) の判定
@@ -52,8 +53,7 @@ func defaultNodeConfig() node.Config {
 ```
 
 ### makeFullNode > makeConfigNode > SetNodeConfig > SetP2PConfig > setIPC
-プライベートネットの場合に使う?
-IPCPathを設定する
+geth console等でしようするIPCPathを設定する
 
 ## makeFullNode > makeConfigNode > node.New
 ### AccountManagerを作る

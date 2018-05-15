@@ -326,6 +326,9 @@ func (ks *KeyStore) refreshWallets() {
 
 ## makeFullNode > makeConfigNode > SetEthConfig
 ```go
+func SetEthConfig(ctx *cli.Context, stack *node.Node, cfg *eth.Config) {
+	...
+	// 1つ目はかならずKeyStore(他はUSB)
 	ks := stack.AccountManager().Backends(keystore.KeyStoreType)[0].(*keystore.KeyStore)
 	// マイニングの報酬を受け取るアドレスを設定する
 	setEtherbase(ctx, ks, cfg)
@@ -333,8 +336,12 @@ func (ks *KeyStore) refreshWallets() {
 	setGPO(ctx, &cfg.GPO)
 	setTxPool(ctx, &cfg.TxPool)
 	setEthash(ctx, cfg)
+	// flagによる設定のcfgに登録する
+	// devフラグ指定時の設定はここにある
+}
 
 // eth/gasprice/gasprice.go
+// Configという名前の構造体が多い...
 type Config struct {
 		Blocks     int
 		Percentile int
@@ -342,7 +349,7 @@ type Config struct {
 }
 
 type TxPoolConfig struct {
-	NoLocals  bool          // Whether local transaction handling should be disabled
+	NoLocals  bool          // ローカルでトランザクションを発行するか?(localで発行したものは優先させたいため?)
 	Journal   string        // Journal of local transactions to survive node restarts
 	Rejournal time.Duration // Time interval to regenerate the local transaction journal
 
@@ -405,17 +412,3 @@ type Ethash struct {
 }
 
 ```
-
-SyncModeの決定
-
-```go
-	switch {
-	case ctx.GlobalIsSet(SyncModeFlag.Name):
-		cfg.SyncMode = *GlobalTextMarshaler(ctx, SyncModeFlag.Name).(*downloader.SyncMode)
-	case ctx.GlobalBool(FastSyncFlag.Name):
-		cfg.SyncMode = downloader.FastSync
-	case ctx.GlobalBool(LightModeFlag.Name):
-		cfg.SyncMode = downloader.LightSync
-	}
-```
-などの設定が続く

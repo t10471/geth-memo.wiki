@@ -1,3 +1,6 @@
+
+[qiitaでのまとめ](https://qiita.com/keitashot/items/76d0938343271fd651d8)
+
 ```go
 var (
 	// General settings

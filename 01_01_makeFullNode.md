@@ -1,9 +1,8 @@
 # makeFullNode
 
 ## makeFullNode > makeConfigNode
-configを作成
 
-## config
+* configを作成
 ```go
 func makeConfigNode(ctx *cli.Context) (*node.Node, gethConfig) {
 	...
@@ -64,24 +63,19 @@ func SetP2PConfig(ctx *cli.Context, cfg *p2p.Config) {
 ```
 
 ### makeFullNode > makeConfigNode > SetNodeConfig > SetP2PConfig > setIPC
-geth console等で使用するIPCPathを設定する
+* geth console等で使用するIPCPathを設定する
 
 ## makeFullNode > makeConfigNode > node.New
-AccountManagerを作る
+* AccountManagerを作る
 ```go
 // New creates a new P2P node, ready for protocol registration.
 func New(conf *Config) (*Node, error) {
 	...
-	AccountManagerを作成する
+	// AccountManagerを作成する
+	// amはaccountManager　　
+	// ephemeralKeystoreはkeystoreのディレクトリパス
 	am, ephemeralKeystore, err := makeAccountManager(conf)
-	if err != nil {
-		return nil, err
-	}
-	if conf.Logger == nil {
-		conf.Logger = log.New()
-	}
-	// Note: any interaction with Config that would create/touch files
-	// in the data directory or instance directory is delayed until Start.
+	...
 	return &Node{
 		accman:            am,
 		ephemeralKeystore: ephemeralKeystore,
@@ -118,15 +112,15 @@ type Backend interface {
 	Subscribe(sink chan<- WalletEvent) event.Subscription
 }
 type KeyStore struct {
-	storage  keyStore                     // Storage backend, might be cleartext or encrypted
-	cache    *accountCache                // In-memory account cache over the filesystem storage
-	changes  chan struct{}                // Channel receiving change notifications from the cache
-	unlocked map[common.Address]*unlocked // Currently unlocked account (decrypted private keys)
+	storage  keyStore                     // keyStorePassphrase(現在はこれだけっぽい) keyの保存場所と保存方法の定義をもっている
+	cache    *accountCache                // Accountのメモリ上に持っているもの
+	changes  chan struct{}                // accountCacheの変更を検知するチャンネル
+	unlocked map[common.Address]*unlocked // アンロックされているAccountのmap
 
-	wallets     []accounts.Wallet       // Wallet wrappers around the individual key files ImpleはKeystoreWallet
-	updateFeed  event.Feed              // Event feed to notify wallet additions/removals
-	updateScope event.SubscriptionScope // Subscription scope tracking current live listeners
-	updating    bool                    // Whether the event notification loop is running
+	wallets     []accounts.Wallet       // ImpleはKeystoreWalletなど
+	updateFeed  event.Feed              // walletの追加・削除を検知する Feedは1対多のサブスクリプションを提供する
+	updateScope event.SubscriptionScope // サブスクリプションの購読を一度に購読解除する機能を提供
+	updating    bool                    // notification loopが実行中かどうか
 
 	mu sync.RWMutex
 }
@@ -142,38 +136,26 @@ type accountCache struct {
 }
 
 type Wallet interface {
-	URL() URL
-	Status() (string, error)
-	Open(passphrase string) error
-	Close() error
-	Accounts() []Account
-	Contains(account Account) bool
-	Derive(path DerivationPath, pin bool) (Account, error)
-	SelfDerive(base DerivationPath, chain ethereum.ChainStateReader)
-	SignHash(account Account, hash []byte) ([]byte, error)
-	SignTx(account Account, tx *types.Transaction, chainID *big.Int) (*types.Transaction, error)
-	SignHashWithPassphrase(account Account, passphrase string, hash []byte) ([]byte, error)
-	SignTxWithPassphrase(account Account, passphrase string, tx *types.Transaction, chainID *big.Int) (*types.Transaction, error)
+	...
 }
-// 上のImplがkeystoreWallet
+// WalletのImplがkeystoreWallet
 type keystoreWallet struct {
-	account  accounts.Account // Single account contained in this wallet
-	keystore *KeyStore        // Keystore where the account originates from
+	account  accounts.Account
+	keystore *KeyStore
 }
 type Account struct {
-	Address common.Address `json:"address"` // Ethereum account address derived from the key
-	URL     URL            `json:"url"`     // Optional resource locator within a backend
+	Address common.Address `json:"address"` // keyに紐付いたEthereumのaccount address
+	URL     URL            `json:"url"`     // オプション backendのリソースの場所を示すもの
 }
 ```
 
 ## makeFullNode > makeConfigNode > node.New > makeAccountManager > NewKeyStore
 
 ```go
-// NewKeyStore creates a keystore for the given directory.
 func NewKeyStore(keydir string, scryptN, scryptP int) *KeyStore {
 	keydir, _ = filepath.Abs(keydir)
 	ks := &KeyStore{storage: &keyStorePassphrase{keydir, scryptN, scryptP}}
-	// accountCache keystoreの生きているaccountの一覧と変更channelの登録
+	// accountCache,keystoreの生きているaccountの一覧,変更channelの登録
 	// keystoreWalletをksに登録
 	ks.init(keydir)
 	return ks
@@ -182,20 +164,23 @@ func NewKeyStore(keydir string, scryptN, scryptP int) *KeyStore {
 
 ## makeFullNode > makeConfigNode > node.New > makeAccountManager > NewManager
 
-Backend KeyStoreを使ってAccountManagerを作成する  
-AccountManagerはWalletのイベント監視をしている
+* Backend KeyStoreを使ってAccountManagerを作成する 
+* AccountManagerはWalletのイベント監視をしている
 
 ```go
 // NewManager creates a generic account manager to sign transaction via various
 // supported backends.
 func NewManager(backends ...Backend) *Manager {
 	// バックエンドからwalletを取得してURLでsortする
+	// Backendは*keystore.KeyStoreと*usbwallet.Hub
+
 	...
-	// Subscribe to wallet notifications from all backends
+	// バックエンドからのwallet notificationsをサブスクライブする
 	updates := make(chan WalletEvent, 4*len(backends))
 
 	subs := make([]event.Subscription, len(backends))
 	for i, backend := range backends {
+		// keystore walletの追加削除イベントをサブスクライブする
 		subs[i] = backend.Subscribe(updates)
 	}
 	// Assemble the account manager and return
@@ -208,18 +193,20 @@ func NewManager(backends ...Backend) *Manager {
 	}
 	for _, backend := range backends {
 		kind := reflect.TypeOf(backend)
+		// keystore walletやusb
 		am.backends[kind] = append(am.backends[kind], backend)
 	}
+	// WalletEventを監視
 	go am.update()
 
 	return am
 }
 
 type Manager struct {
-	backends map[reflect.Type][]Backend // Index of backends currently registered
-	updaters []event.Subscription       // Wallet update subscriptions for all backends
-	updates  chan WalletEvent           // Subscription sink for backend wallet changes
-	wallets  []Wallet                   // Cache of all wallets from all registered backends
+	backends map[reflect.Type][]Backend // *keystore.KeyStoreと*usbwallet.Hub
+	updaters []event.Subscription       // backend.Subscribe
+	updates  chan WalletEvent           // WalletEvent (WalletArrived | WalletOpened | WalletDropped)
+	wallets  []Wallet                   // KeyStoreの場合、keydirにある分
 
 	feed event.Feed // Wallet feed notifying of arrivals/departures
 
@@ -228,7 +215,6 @@ type Manager struct {
 }
 
 func (am *Manager) update() {
-	// Close all subscriptions when the manager terminates
 	defer func() {
 		am.lock.Lock()
 		for _, sub := range am.updaters {
@@ -237,12 +223,9 @@ func (am *Manager) update() {
 		am.updaters = nil
 		am.lock.Unlock()
 	}()
-
-	// Loop until termination
 	for {
 		select {
 		case event := <-am.updates:
-			// Wallet event arrived, update local cache
 			am.lock.Lock()
 			switch event.Kind {
 			case WalletArrived:
@@ -251,17 +234,14 @@ func (am *Manager) update() {
 				am.wallets = drop(am.wallets, event.Wallet)
 			}
 			am.lock.Unlock()
-
-			// Notify any listeners of the event
 			am.feed.Send(event)
-
 		case errc := <-am.quit:
-			// Manager terminating, return
 			errc <- nil
 			return
 		}
 	}
 }
+
 ```
 
 BackendのSubscribeはKeyStoreの。  
@@ -269,25 +249,6 @@ WalletEventをFeedにしてSubscribeしてSubscriptionにして返す　　
 定期的にWalletを更新する
 
 ```go
-func (ks *KeyStore) Subscribe(sink chan<- accounts.WalletEvent) event.Subscription {
-	ks.mu.Lock()
-	defer ks.mu.Unlock()
-	sub := ks.updateScope.Track(ks.updateFeed.Subscribe(sink))
-	if !ks.updating {
-		ks.updating = true
-		go ks.updater()
-	}
-	return sub
-}
-
-// Feed implements one-to-many subscriptions where the carrier of events is a channel.
-// Values sent to a Feed are delivered to all subscribed channels simultaneously.
-//
-// Feeds can only be used with a single type. The type is determined by the first Send or
-// Subscribe operation. Subsequent calls to these methods panic if the type does not
-// match.
-//
-// The zero value is ready to use.
 type Feed struct {
 	once      sync.Once        // ensures that init only runs once
 	sendLock  chan struct{}    // sendLock has a one-element buffer and is empty when held.It protects sendCases.
@@ -301,21 +262,23 @@ type Feed struct {
 	closed bool
 }
 
+// keystore walletの追加削除イベントをサブスクライブする
+func (ks *KeyStore) Subscribe(sink chan<- accounts.WalletEvent) event.Subscription {
+	...
+	// WalletEventをFeedに登録しSubscriptionとして返ってきたのをSubscriptionScopeとしてさらに登録
+	sub := ks.updateScope.Track(ks.updateFeed.Subscribe(sink))
+	...
+	return sub
+}
+// generics無いのが辛い...
 func (f *Feed) Subscribe(channel interface{}) Subscription {
 	f.once.Do(f.init)
 
 	chanval := reflect.ValueOf(channel)
 	chantyp := chanval.Type()
-	if chantyp.Kind() != reflect.Chan || chantyp.ChanDir()&reflect.SendDir == 0 {
-		panic(errBadChannel)
-	}
+	...
 	sub := &feedSub{feed: f, channel: chanval, err: make(chan error, 1)}
-
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if !f.typecheck(chantyp.Elem()) {
-		panic(feedTypeError{op: "Subscribe", got: chantyp, want: reflect.ChanOf(reflect.SendDir, f.etype)})
-	}
+	...
 	cas := reflect.SelectCase{Dir: reflect.SelectSend, Chan: chanval}
 	f.inbox = append(f.inbox, cas)
 	return sub
@@ -340,67 +303,25 @@ func (ks *KeyStore) updater() {
 		ks.mu.Unlock()
 	}
 }
-// refreshWallets retrieves the current account list and based on that does any
-// necessary wallet refreshes.
 func (ks *KeyStore) refreshWallets() {
-	// Retrieve the current list of accounts
-	ks.mu.Lock()
+	...
 	accs := ks.cache.accounts()
-
-	// Transform the current list of wallets into the new one
 	wallets := make([]accounts.Wallet, 0, len(accs))
 	events := []accounts.WalletEvent{}
 
 	for _, account := range accs {
-		// Drop wallets while they were in front of the next account
-		for len(ks.wallets) > 0 && ks.wallets[0].URL().Cmp(account.URL) < 0 {
-			events = append(events, accounts.WalletEvent{Wallet: ks.wallets[0], Kind: accounts.WalletDropped})
-			ks.wallets = ks.wallets[1:]
-		}
-		// If there are no more wallets or the account is before the next, wrap new wallet
-		if len(ks.wallets) == 0 || ks.wallets[0].URL().Cmp(account.URL) > 0 {
-			wallet := &keystoreWallet{account: account, keystore: ks}
-
-			events = append(events, accounts.WalletEvent{Wallet: wallet, Kind: accounts.WalletArrived})
-			wallets = append(wallets, wallet)
-			continue
-		}
-		// If the account is the same as the first wallet, keep it
-		if ks.wallets[0].Accounts()[0] == account {
-			wallets = append(wallets, ks.wallets[0])
-			ks.wallets = ks.wallets[1:]
-			continue
-		}
+		// 古いwalletを消す(WalletDropped EVENTの追加)
+		// 知らないwalletなら追加する(WalletArrived EVENTの追加)
+		// 一致したら、ks.walletsをwalletsに追加
+		...
 	}
-	// Drop any leftover wallets and set the new batch
-	for _, wallet := range ks.wallets {
-		events = append(events, accounts.WalletEvent{Wallet: wallet, Kind: accounts.WalletDropped})
-	}
-	ks.wallets = wallets
-	ks.mu.Unlock()
-
-	// Fire all wallet events and return
+	// 残りをWalletDropped EVENTの追加にする　
+	...
+	// EVENTの発火
 	for _, event := range events {
 		ks.updateFeed.Send(event)
 	}
 }
-```
-Nodeを返す　　
-amはaccountManager　　
-ephemeralKeystoreはkeystoreのディレクトリパス
-```go
-	return &Node{
-		accman:            am,
-		ephemeralKeystore: ephemeralKeystore,
-		config:            conf,
-		serviceFuncs:      []ServiceConstructor{},
-		ipcEndpoint:       conf.IPCEndpoint(),
-		httpEndpoint:      conf.HTTPEndpoint(),
-		wsEndpoint:        conf.WSEndpoint(),
-		eventmux:          new(event.TypeMux),
-		log:               conf.Logger,
-	}, nil
-
 ```
 
 ## makeFullNode > makeConfigNode > SetEthConfig

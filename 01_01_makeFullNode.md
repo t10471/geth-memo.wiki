@@ -164,12 +164,14 @@ func NewKeyStore(keydir string, scryptN, scryptP int) *KeyStore {
 
 ## makeFullNode > makeConfigNode > node.New > makeAccountManager > NewManager
 
-* Backend KeyStoreを使ってAccountManagerを作成する 
+* BackendとKeyStoreを使ってAccountManagerを作成する 
 * AccountManagerはWalletのイベント監視をしている
+* Subscription・Feed・channelの関係が複雑...
+  * event自体はchannelで受け取る
+  * そのeventをFeedでpublishする
+    * FeedはSubscriptionを複数登録している
 
 ```go
-// NewManager creates a generic account manager to sign transaction via various
-// supported backends.
 func NewManager(backends ...Backend) *Manager {
 	// バックエンドからwalletを取得してURLでsortする
 	// Backendは*keystore.KeyStoreと*usbwallet.Hub
@@ -177,7 +179,6 @@ func NewManager(backends ...Backend) *Manager {
 	...
 	// バックエンドからのwallet notificationsをサブスクライブする
 	updates := make(chan WalletEvent, 4*len(backends))
-
 	subs := make([]event.Subscription, len(backends))
 	for i, backend := range backends {
 		// keystore walletの追加削除イベントをサブスクライブする
@@ -193,22 +194,21 @@ func NewManager(backends ...Backend) *Manager {
 	}
 	for _, backend := range backends {
 		kind := reflect.TypeOf(backend)
-		// keystore walletやusb
+		// keystore walletやusb wallet
 		am.backends[kind] = append(am.backends[kind], backend)
 	}
 	// WalletEventを監視
 	go am.update()
-
 	return am
 }
 
 type Manager struct {
 	backends map[reflect.Type][]Backend // *keystore.KeyStoreと*usbwallet.Hub
-	updaters []event.Subscription       // backend.Subscribe
+	updaters []event.Subscription       // backend.Subscribe (まとめてUnsubscribeするための持ってる?)
 	updates  chan WalletEvent           // WalletEvent (WalletArrived | WalletOpened | WalletDropped)
 	wallets  []Wallet                   // KeyStoreの場合、keydirにある分
 
-	feed event.Feed // Wallet feed notifying of arrivals/departures
+	feed event.Feed // walletのEventをpublish(一斉配信)する
 
 	quit chan chan error
 	lock sync.RWMutex
@@ -244,9 +244,9 @@ func (am *Manager) update() {
 
 ```
 
-BackendのSubscribeはKeyStoreの。  
-WalletEventをFeedにしてSubscribeしてSubscriptionにして返す　　
-定期的にWalletを更新する
+* BackendのSubscribeはKeyStoreの。  
+* WalletEventをFeedにしてSubscribeしてSubscriptionにして返す　　
+* 定期的にWalletを更新する
 
 ```go
 type Feed struct {

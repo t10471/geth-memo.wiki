@@ -67,8 +67,8 @@ func SetP2PConfig(ctx *cli.Context, cfg *p2p.Config) {
 geth console等でしようするIPCPathを設定する
 
 ## makeFullNode > makeConfigNode > node.New
-}
 AccountManagerを作る
+```go
 // New creates a new P2P node, ready for protocol registration.
 func New(conf *Config) (*Node, error) {
 	...

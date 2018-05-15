@@ -64,7 +64,7 @@ func SetP2PConfig(ctx *cli.Context, cfg *p2p.Config) {
 ```
 
 ### makeFullNode > makeConfigNode > SetNodeConfig > SetP2PConfig > setIPC
-geth console等でしようするIPCPathを設定する
+geth console等で使用するIPCPathを設定する
 
 ## makeFullNode > makeConfigNode > node.New
 AccountManagerを作る
@@ -72,8 +72,7 @@ AccountManagerを作る
 // New creates a new P2P node, ready for protocol registration.
 func New(conf *Config) (*Node, error) {
 	...
-	// Ensure that the AccountManager method works before the node has started.
-	// We rely on this in cmd/geth.
+	AccountManagerを作成する
 	am, ephemeralKeystore, err := makeAccountManager(conf)
 	if err != nil {
 		return nil, err
@@ -96,15 +95,22 @@ func New(conf *Config) (*Node, error) {
 	}, nil
 }
 ```
+
 ## makeFullNode > makeConfigNode > node.New > makeAccountManager
 
-BackendとKeystoreを作成
-下のデータを作成している
 ```go
-	// 処理
+func makeAccountManager(conf *Config) (*accounts.Manager, string, error) {
+	// 設定の呼び出し
+	scryptN, scryptP, keydir, err := conf.AccountConfig()
+	var ephemeral string
+	...
+	// BackendとKeystoreを作成
 	backends := []accounts.Backend{
 		keystore.NewKeyStore(keydir, scryptN, scryptP),
 	}
+	...
+	return accounts.NewManager(backends...), ephemeral, nil
+}
 
 // BackendとKeyStoreの型
 type Backend interface {
@@ -160,11 +166,31 @@ type Account struct {
 }
 ```
 
+## makeFullNode > makeConfigNode > node.New > makeAccountManager > NewKeyStore
+
+```go
+// NewKeyStore creates a keystore for the given directory.
+func NewKeyStore(keydir string, scryptN, scryptP int) *KeyStore {
+	keydir, _ = filepath.Abs(keydir)
+	ks := &KeyStore{storage: &keyStorePassphrase{keydir, scryptN, scryptP}}
+	// accountCache keystoreの生きているaccountの一覧と変更channelの登録
+	// keystoreWalletをksに登録
+	ks.init(keydir)
+	return ks
+}
+```
+
+## makeFullNode > makeConfigNode > node.New > makeAccountManager > NewManager
+
 Backend KeyStoreを使ってAccountManagerを作成する  
 AccountManagerはWalletのイベント監視をしている
 
 ```go
-
+// NewManager creates a generic account manager to sign transaction via various
+// supported backends.
+func NewManager(backends ...Backend) *Manager {
+	// バックエンドからwalletを取得してURLでsortする
+	...
 	// Subscribe to wallet notifications from all backends
 	updates := make(chan WalletEvent, 4*len(backends))
 
@@ -180,8 +206,14 @@ AccountManagerはWalletのイベント監視をしている
 		wallets:  wallets,
 		quit:     make(chan chan error),
 	}
-
+	for _, backend := range backends {
+		kind := reflect.TypeOf(backend)
+		am.backends[kind] = append(am.backends[kind], backend)
+	}
 	go am.update()
+
+	return am
+}
 
 type Manager struct {
 	backends map[reflect.Type][]Backend // Index of backends currently registered

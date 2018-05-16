@@ -19,6 +19,7 @@ $ govendor fetch github.com/k0kubun/pp@=v2.3.0
 * [フラグ一覧](01_00_flag_list)
 
 ### init
+Genesisブロックを作成する
 
 * [init](01_00_00_flag_list)
 

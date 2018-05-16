@@ -21,7 +21,7 @@ $ govendor fetch github.com/k0kubun/pp@=v2.3.0
 ### init
 Genesisブロックを作成する
 
-* [init](01_00_00_flag_list)
+* [init](01_00_01_init)
 
 ### 起動
 * [makeFullNode](01_01_makeFullNode)

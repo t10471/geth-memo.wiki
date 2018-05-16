@@ -1,6 +1,6 @@
 # go-ethereumのソースコードを読み解く
 
-## debug編
+## debug
 
 pritty printがあると便利
 
@@ -11,21 +11,23 @@ $ govendor fetch github.com/k0kubun/pp@=v2.3.0
 ```
 [使い方](https://qiita.com/k0kubun/items/5150fcb5d0740309d1eb)
 
-## geth編
+## geth
 
-### フラグ編
+### フラグ
 フラグがとにかく多い...
 
 * [フラグ一覧](01_00_flag_list)
 
-### init編
+### init
 
 * [init](01_00_00_flag_list)
 
-### 起動編
+### 起動
 * [makeFullNode](01_01_makeFullNode)
 * [startNode](01_02_startNode)
 
-## web3編
+--------
+
+## web3
 * [call](02_01_00_call)
 * [send](02_02_00_send)

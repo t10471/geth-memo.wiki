@@ -175,8 +175,9 @@ func NewKeyStore(keydir string, scryptN, scryptP int) *KeyStore {
 func NewManager(backends ...Backend) *Manager {
 	// バックエンドからwalletを取得してURLでsortする
 	// Backendは*keystore.KeyStoreと*usbwallet.Hub
-
+	var wallets []Wallet
 	...
+
 	// バックエンドからのwallet notificationsをサブスクライブする
 	updates := make(chan WalletEvent, 4*len(backends))
 	subs := make([]event.Subscription, len(backends))
@@ -184,7 +185,6 @@ func NewManager(backends ...Backend) *Manager {
 		// keystore walletの追加削除イベントをサブスクライブする
 		subs[i] = backend.Subscribe(updates)
 	}
-	// Assemble the account manager and return
 	am := &Manager{
 		backends: make(map[reflect.Type][]Backend),
 		updaters: subs,
@@ -202,6 +202,10 @@ func NewManager(backends ...Backend) *Manager {
 	return am
 }
 
+// updaters・updates・feedの関係がややこしい
+// updaters(Subscription)はSubscriptionの集合を管理したいため
+// updatesはWalletEventをうけとるため
+// feedはsubscribeしてるものにpublishするため
 type Manager struct {
 	backends map[reflect.Type][]Backend // *keystore.KeyStoreと*usbwallet.Hub
 	updaters []event.Subscription       // backend.Subscribe (まとめてUnsubscribeするための持ってる?)
@@ -241,7 +245,6 @@ func (am *Manager) update() {
 		}
 	}
 }
-
 ```
 
 * BackendのSubscribeはKeyStoreの。  
@@ -250,17 +253,18 @@ func (am *Manager) update() {
 
 ```go
 type Feed struct {
-	once      sync.Once        // ensures that init only runs once
-	sendLock  chan struct{}    // sendLock has a one-element buffer and is empty when held.It protects sendCases.
-	removeSub chan interface{} // interrupts Send
-	sendCases caseList         // the active set of select cases used by Send
+	once      sync.Once        // 初期化処理のときに1回だけ実行するため
+	sendLock  chan struct{}    // Sendのロック
+	removeSub chan interface{} // Unsbscribe用のSubscription
+	sendCases caseList         // select caseで待つchannelの配列。1つめはremoveSub
 
-	// The inbox holds newly subscribed channels until they are added to sendCases.
 	mu     sync.Mutex
-	inbox  caseList
+	inbox  caseList            // 一旦inboxに入れて、SendでsendCasesに移す(Send発行までは対象にしたくないから?)
 	etype  reflect.Type
 	closed bool
 }
+
+type caseList []reflect.SelectCase
 
 // keystore walletの追加削除イベントをサブスクライブする
 func (ks *KeyStore) Subscribe(sink chan<- accounts.WalletEvent) event.Subscription {

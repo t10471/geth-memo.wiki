@@ -1,5 +1,5 @@
 ```go
-// アルゴリズムに囚われないコンセンサスエンジン
+// アルゴリズムに依存しにコンセンサスエンジン
 type Engine interface {
 	//　Authorは、指定されたブロックを作成したアカウントのEthereumアドレスを読み出す
 	//　但し、コンセンサスエンジンが署名に基づいている場合、ヘッダーのコインベースのアドレスと異なる場合がある
@@ -9,39 +9,31 @@ type Engine interface {
 	// ここでオプションでシールを検証することも、VerifySealメソッドを使って明示的にシールを検証することもできる
 	VerifyHeader(chain ChainReader, header *types.Header, seal bool) error
 
-	// VerifyHeadersはVerifyHeaderに似ていますが、同時に複数のヘッダーを検証する
+	// VerifyHeadersはVerifyHeaderに似ているが、同時に複数のヘッダーを検証する
 	// このメソッドは、操作を中止するための終了チャネルと非同期に検証結果を取得する結果チャネルを返す（処理は入力スライスの順番）
 	VerifyHeaders(chain ChainReader, headers []*types.Header, seals []bool) (chan<- struct{}, <-chan error)
 
-	// VerifyUncles verifies that the given block's uncles conform to the consensus
-	// rules of a given engine.
+	// VerifyUnclesは指定されたブロックのUncleが指定されたエンジンのコンセンサスルールに準拠しているかを検証する
 	VerifyUncles(chain ChainReader, block *types.Block) error
 
-	// VerifySeal checks whether the crypto seal on a header is valid according to
-	// the consensus rules of the given engine.
 	// VerifySealは、ヘッダーの暗号シールが、指定されたエンジンのコンセンサス規則に従って有効かどうかをチェックする
 	VerifySeal(chain ChainReader, header *types.Header) error
 
-	// Prepare initializes the consensus fields of a block header according to the
-	// rules of a particular engine. The changes are executed inline.
+	// Prepareは、特定のエンジンのルールに従って、ブロックヘッダーのコンセンサスフィールドを初期化する。変更は関数内で実行される
 	Prepare(chain ChainReader, header *types.Header) error
 
-	// Finalize runs any post-transaction state modifications (e.g. block rewards)
-	// and assembles the final block.
-	// Note: The block header and state database might be updated to reflect any
-	// consensus rules that happen at finalization (e.g. block rewards).
+	// Finalizeは、トランザクション後の状態（ブロック報酬など）に変更し、最終ブロックをまとめる
+	// 注：ブロックヘッダーと状態データベースは、ファイナライズ時に発生するコンセンサスルール（ブロック報酬など）を反映するように更新される場合がある
 	Finalize(chain ChainReader, header *types.Header, state *state.StateDB, txs []*types.Transaction,
 		uncles []*types.Header, receipts []*types.Receipt) (*types.Block, error)
 
-	// Seal generates a new block for the given input block with the local miner's
-	// seal place on top.
+	// Sealは、ローカルマイナーのシールを指定された入力ブロックの一番上として新しいブロックを生成する
 	Seal(chain ChainReader, block *types.Block, stop <-chan struct{}) (*types.Block, error)
 
-	// CalcDifficulty is the difficulty adjustment algorithm. It returns the difficulty
-	// that a new block should have.
+	// CalcDifficultyは難易度調整アルゴリズム。新しいブロックが持つべきdifficultyを返す
 	CalcDifficulty(chain ChainReader, time uint64, parent *types.Header) *big.Int
 
-	// APIs returns the RPC APIs this consensus engine provides.
+	// APIsは、このコンセンサスエンジンが提供するRPC APIを返す
 	APIs(chain ChainReader) []rpc.API
 }
 ```

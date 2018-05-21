@@ -353,7 +353,8 @@ type Config struct {
 }
 
 type TxPoolConfig struct {
-	NoLocals  bool          // ローカルでトランザクションを発行するか?(localで発行したものは優先させたいため?)
+	// ローカルのトランザクションはGasPriceがTxPool.gasPriceを無視する　(locals  *accountSetにトランザクションを入れておく)
+	NoLocals  bool          // ローカルでトランザクションを発行するか?(localで発行したものは自ブロック作成時に優先させたいため)
 	Journal   string        // Journal of local transactions to survive node restarts
 	Rejournal time.Duration // Time interval to regenerate the local transaction journal
 

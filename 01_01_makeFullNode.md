@@ -355,11 +355,11 @@ type Config struct {
 type TxPoolConfig struct {
 	// ローカルのトランザクションはGasPriceがTxPool.gasPriceを無視する　(locals  *accountSetにトランザクションを入れておく)
 	NoLocals  bool          // ローカルでトランザクションを発行するか?(localで発行したものは自ブロック作成時に優先させたいため)
-	Journal   string        // Journal of local transactions to survive node restarts
-	Rejournal time.Duration // Time interval to regenerate the local transaction journal
+	Journal   string        // ローカルトランザクションを保存しておくパス
+	Rejournal time.Duration // pool.journal.rotateを呼ぶ間隔
 
-	PriceLimit uint64 // Minimum gas price to enforce for acceptance into the pool
-	PriceBump  uint64 // Minimum price bump percentage to replace an already existing transaction (nonce)
+	PriceLimit uint64 // poolに入れるgasPriceの最小値
+	PriceBump  uint64 // 既にあるトランザクションよりも優先順位をあげるために必要なgasPriceの割合
 
 	AccountSlots uint64 // Minimum number of executable transaction slots guaranteed per account
 	GlobalSlots  uint64 // Maximum number of executable transaction slots for all accounts

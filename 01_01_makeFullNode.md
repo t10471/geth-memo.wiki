@@ -361,10 +361,10 @@ type TxPoolConfig struct {
 	PriceLimit uint64 // poolに入れるgasPriceの最小値
 	PriceBump  uint64 // 新しいトランザクションを既にあるトランザクションよりも優先順位をあげるために必要なgasPriceの割合
 
-	AccountSlots uint64 // アカウントごとの保存できるトランザクション最少数
+	AccountSlots uint64 // アカウントごとの保存できるトランザクション最少数、これを越したpendingは削除される　
 	GlobalSlots  uint64 // 全てのアカウントの保存できるトランザクションの最大数
-	AccountQueue uint64 // Maximum number of non-executable transaction slots permitted per account
-	GlobalQueue  uint64 // Maximum number of non-executable transaction slots for all accounts
+	AccountQueue uint64 // アカウントごとの実行していないトランザクションのアカウントごとの最大サイズ、超えると削除さいれる
+	GlobalQueue  uint64 // 　全てのアカウントの実行していないトランザクションの保存サイズaccounts
 
 	Lifetime time.Duration // Maximum amount of time non-executable transaction are queued
 }

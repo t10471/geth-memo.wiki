@@ -383,7 +383,7 @@ var DefaultTxPoolConfig = TxPoolConfig{
 	Lifetime: 3 * time.Hour,
 }
 
-// Config are the configuration parameters of the ethash.
+// ethashの設定
 type Config struct {
 	CacheDir       string
 	CachesInMem    int
@@ -394,8 +394,7 @@ type Config struct {
 	PowMode        Mode
 }
 
-// Ethash is a consensus engine based on proot-of-work implementing the ethash
-// algorithm.
+// PoWの実装
 type Ethash struct {
 	config Config
 

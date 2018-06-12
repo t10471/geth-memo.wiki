@@ -394,7 +394,8 @@ type Config struct {
 	PowMode        Mode
 }
 
-// PoWの実装
+// Ethash is a consensus engine based on proot-of-work implementing the ethash
+// algorithm.
 type Ethash struct {
 	config Config
 
@@ -445,3 +446,4 @@ type TxPool struct {
 	homestead bool
 }
 ```
+

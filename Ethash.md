@@ -21,7 +21,7 @@ Ethashは以下の目標を達成することを意図している：
 ## FNV
 FNVというハッシュ関数を使用。ばらつきやすいというメリットがある
 
-```
+```go
 // 0x01000193 = 16777619 32bit用の定数
 // 
 func fnv(a, b uint32) uint32 {
@@ -37,3 +37,17 @@ func fnv(a, b uint32) uint32 {
 * ~0.73x/年の成長レベル: ムーアの法則
 * 64回アクセス: 軽量クライアントとASIC対策
 * エポックの長さ: データの再読込をへらしつつASIC対策　この値は変更する可能性がある
+
+block numberごとの cacheサイズとdatasetサイズ
+
+```
+block:         10 cache: 16.0MB dataset: 1024.0MB
+block:        100 cache: 16.0MB dataset: 1024.0MB
+block:      1,000 cache: 16.0MB dataset: 1024.0MB
+block:     10,000 cache: 16.0MB dataset: 1024.0MB
+block:    100,000 cache: 16.4MB dataset:    1.0GB
+block:  1,000,000 cache: 20.1MB dataset:    1.3GB
+block: 10,000,000 cache: 57.6MB dataset:    3.6GB
+```
+
+周期性を作らないようにblockがすすむごとにcacheサイズとdatasetのサイズを線形増加させるようにしている

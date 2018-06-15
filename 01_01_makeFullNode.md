@@ -394,26 +394,25 @@ type Config struct {
 	PowMode        Mode
 }
 
-// Ethash is a consensus engine based on proot-of-work implementing the ethash
-// algorithm.
+// Ethash Ethereum用のPowのアルゴリズム
 type Ethash struct {
 	config Config
 
-	caches   *lru // In memory caches to avoid regenerating too often
-	datasets *lru // In memory datasets to avoid regenerating too often
+	caches   *lru // マイニングと検証に使うデータ
+	datasets *lru // マイニングに使うデータ chachesを元に生成される
 
 	// Mining related fields
-	rand     *rand.Rand    // Properly seeded random source for nonces
-	threads  int           // Number of threads to mine on if mining
-	update   chan struct{} // Notification channel to update mining parameters
-	hashrate metrics.Meter // Meter tracking the average hashrate
+	rand     *rand.Rand    // noneを生成するための乱数オブジェクト
+	threads  int           // マイニングするのに使うスレッド数
+	update   chan struct{} // マイニングのパラメータの更新を受け取るチャンネル
+	hashrate metrics.Meter // hashrateを監視するオブジェクト
 
 	// The fields below are hooks for testing
 	shared    *Ethash       // Shared PoW verifier to avoid cache regeneration
 	fakeFail  uint64        // Block number which fails PoW check even in fake mode
 	fakeDelay time.Duration // Time delay to sleep for before returning from verify
 
-	lock sync.Mutex // Ensures thread safety for the in-memory caches and mining fields
+	lock sync.Mutex // キャッシュとマイニングの為のフィールドをスレッドセーフにするためのロック
 }
 
 type TxPool struct {
@@ -428,20 +427,20 @@ type TxPool struct {
 	signer       types.Signer
 	mu           sync.RWMutex
 
-	currentState  *state.StateDB      // Current state in the blockchain head
-	pendingState  *state.ManagedState // Pending state tracking virtual nonces
-	currentMaxGas uint64              // Current gas limit for transaction caps
+	currentState  *state.StateDB      // ブロックチェーンのヘッダーの現在の状態
+	pendingState  *state.ManagedState // 仮のnonceのペンディング状態
+	currentMaxGas uint64              // 現在のトランザクションごとのgas limit
 
-	locals  *accountSet // Set of local transaction to exempt from eviction rules
-	journal *txJournal  // Journal of local transaction to back up to disk
+	locals  *accountSet // プールから削除されるルールの適用外のローカルトランザクションの集合
+	journal *txJournal  // ディスクに保存するローカルトランザクションのジャーナル
 
-	pending map[common.Address]*txList   // All currently processable transactions
-	queue   map[common.Address]*txList   // Queued but non-processable transactions
-	beats   map[common.Address]time.Time // Last heartbeat from each known account
-	all     *txLookup                    // All transactions to allow lookups
-	priced  *txPricedList                // All transactions sorted by price
+	pending map[common.Address]*txList   // 現在処理可能なすべてのトランザクション
+	queue   map[common.Address]*txList   // キューに積まれてるが処理不能なトランザクション
+	beats   map[common.Address]time.Time // 各既知のアカウントからの最後の通知
+	all     *txLookup                    // 検索可能な全てのトランザクション
+	priced  *txPricedList                // 金額順に並んだトランザクション
 
-	wg sync.WaitGroup // for shutdown sync
+	wg sync.WaitGroup // シャットダウンの為のsync
 
 	homestead bool
 }

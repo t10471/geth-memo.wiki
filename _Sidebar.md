@@ -1,1 +1,2 @@
-[flag_list](flag_list)
+[gethのフラグ一覧](flag_list)
+[init](init)

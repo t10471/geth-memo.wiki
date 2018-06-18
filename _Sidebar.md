@@ -10,6 +10,7 @@
 
 * [Feed](Feed)
 * [Subscription](Subscription)
+* [Service](Service)
 
 ## 呼び出し
 * [call_web3](call_web3)

@@ -6,6 +6,10 @@
 * [makeFullNode](makeFullNode)
 * [startNode](startNode)
 
+### 補足
+
+* [Feed](Feed)
+
 ## 呼び出し
 * [call_web3](call_web3)
 * [transaction](transaction)

@@ -2,6 +2,36 @@
 
 ## makeFullNode > makeConfigNode
 
+```go
+func makeFullNode(ctx *cli.Context) *node.Node {
+	stack, cfg := makeConfigNode(ctx)
+
+	utils.RegisterEthService(stack, &cfg.Eth)
+
+	if ctx.GlobalBool(utils.DashboardEnabledFlag.Name) {
+		utils.RegisterDashboardService(stack, &cfg.Dashboard, gitCommit)
+	}
+	// Whisper must be explicitly enabled by specifying at least 1 whisper flag or in dev mode
+	shhEnabled := enableWhisper(ctx)
+	shhAutoEnabled := !ctx.GlobalIsSet(utils.WhisperEnabledFlag.Name) && ctx.GlobalIsSet(utils.DeveloperFlag.Name)
+	if shhEnabled || shhAutoEnabled {
+		if ctx.GlobalIsSet(utils.WhisperMaxMessageSizeFlag.Name) {
+			cfg.Shh.MaxMessageSize = uint32(ctx.Int(utils.WhisperMaxMessageSizeFlag.Name))
+		}
+		if ctx.GlobalIsSet(utils.WhisperMinPOWFlag.Name) {
+			cfg.Shh.MinimumAcceptedPOW = ctx.Float64(utils.WhisperMinPOWFlag.Name)
+		}
+		utils.RegisterShhService(stack, &cfg.Shh)
+	}
+
+	// Add the Ethereum Stats daemon if requested.
+	if cfg.Ethstats.URL != "" {
+		utils.RegisterEthStatsService(stack, cfg.Ethstats.URL)
+	}
+	return stack
+}
+```
+
 * configを作成
 ```go
 func makeConfigNode(ctx *cli.Context) (*node.Node, gethConfig) {
@@ -251,40 +281,15 @@ func (am *Manager) update() {
 * WalletEventをFeedにしてSubscribeしてSubscriptionにして返す　　
 * 定期的にWalletを更新する
 
+[Feed](Feed)と[Subscription](Subscription)を使って１対多の通知を実現している
+
 ```go
-type Feed struct {
-	once      sync.Once        // 初期化処理のときに1回だけ実行するため
-	sendLock  chan struct{}    // Sendのロック
-	removeSub chan interface{} // Unsbscribe用のSubscription
-	sendCases caseList         // select caseで待つchannelの配列。1つめはremoveSub
-
-	mu     sync.Mutex
-	inbox  caseList            // 一旦inboxに入れて、SendでsendCasesに移す(Send発行までは対象にしたくないから?)
-	etype  reflect.Type
-	closed bool
-}
-
-type caseList []reflect.SelectCase
-
 // keystore walletの追加削除イベントをサブスクライブする
 func (ks *KeyStore) Subscribe(sink chan<- accounts.WalletEvent) event.Subscription {
 	...
 	// WalletEventをFeedに登録しSubscriptionとして返ってきたのをSubscriptionScopeとしてさらに登録
 	sub := ks.updateScope.Track(ks.updateFeed.Subscribe(sink))
 	...
-	return sub
-}
-// generics無いのが辛い...
-func (f *Feed) Subscribe(channel interface{}) Subscription {
-	f.once.Do(f.init)
-
-	chanval := reflect.ValueOf(channel)
-	chantyp := chanval.Type()
-	...
-	sub := &feedSub{feed: f, channel: chanval, err: make(chan error, 1)}
-	...
-	cas := reflect.SelectCase{Dir: reflect.SelectSend, Chan: chanval}
-	f.inbox = append(f.inbox, cas)
 	return sub
 }
 
@@ -446,3 +451,75 @@ type TxPool struct {
 }
 ```
 
+## makeFullNode > RegisterEthService
+
+eth Serviceを設定する
+
+```go
+func RegisterEthService(stack *node.Node, cfg *eth.Config) {
+	var err error
+	if cfg.SyncMode == downloader.LightSync {
+		err = stack.Register(func(ctx *node.ServiceContext) (node.Service, error) {
+			return les.New(ctx, cfg)
+		})
+	} else {
+		err = stack.Register(func(ctx *node.ServiceContext) (node.Service, error) {
+			fullNode, err := eth.New(ctx, cfg)
+			if fullNode != nil && cfg.LightServ > 0 {
+				ls, _ := les.NewLesServer(fullNode, cfg)
+				fullNode.AddLesServer(ls)
+			}
+			return fullNode, err
+		})
+	}
+	if err != nil {
+		Fatalf("Failed to register the Ethereum service: %v", err)
+	}
+}
+
+func (n *Node) Register(constructor ServiceConstructor) error {
+	n.lock.Lock()
+	defer n.lock.Unlock()
+
+	if n.server != nil {
+		return ErrNodeRunning
+	}
+	// serviceFuncs: []ServiceConstructor{}
+	n.serviceFuncs = append(n.serviceFuncs, constructor)
+	return nil
+}
+
+type ServiceContext struct {
+	config         *Config
+	services       map[reflect.Type]Service // Index of the already constructed services
+	EventMux       *event.TypeMux           // Event multiplexer used for decoupled notifications
+	AccountManager *accounts.Manager        // Account manager created by the node.
+}
+
+func (ctx *ServiceContext) Service(service interface{}) error {
+	element := reflect.ValueOf(service).Elem()
+	if running, ok := ctx.services[element.Type()]; ok {
+		element.Set(reflect.ValueOf(running))
+		return nil
+	}
+	return ErrServiceUnknown
+}
+
+type ServiceConstructor func(ctx *ServiceContext) (Service, error)
+
+type Service interface {
+	// Protocols retrieves the P2P protocols the service wishes to start.
+	Protocols() []p2p.Protocol
+
+	// APIs retrieves the list of RPC descriptors the service provides
+	APIs() []rpc.API
+
+	// Start is called after all services have been constructed and the networking
+	// layer was also initialized to spawn any goroutines required by the service.
+	Start(server *p2p.Server) error
+
+	// Stop terminates all goroutines belonging to the service, blocking until they
+	// are all terminated.
+	Stop() error
+}
+```

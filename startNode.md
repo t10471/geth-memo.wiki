@@ -10,6 +10,7 @@ stack は Node
 openDataDir
 
 p2pサーバを起動する
+
 ```go
 type Server struct {
 	// Config fields may not be modified while the server is running.
@@ -134,7 +135,7 @@ type Config struct {
 }
 ```
 
-Resiterで登録したprotocolのサービスをServer.Config.Protcolsに登録する
+Registerで登録したprotocolのサービスをServer.Config.Protcolsに登録する
 
 ## startNode > utils.StartNode(stack) > stack.Start() > running.Start()
 runningはp2p.Server

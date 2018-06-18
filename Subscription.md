@@ -10,28 +10,11 @@ import (
 	"github.com/ethereum/go-ethereum/common/mclock"
 )
 
-// Subscription represents a stream of events. The carrier of the events is typically a
-// channel, but isn't part of the interface.
-//
-// Subscriptions can fail while established. Failures are reported through an error
-// channel. It receives a value if there is an issue with the subscription (e.g. the
-// network connection delivering the events has been closed). Only one value will ever be
-// sent.
-//
-// The error channel is closed when the subscription ends successfully (i.e. when the
-// source of events is closed). It is also closed when Unsubscribe is called.
-//
-// The Unsubscribe method cancels the sending of events. You must call Unsubscribe in all
-// cases to ensure that resources related to the subscription are released. It can be
-// called any number of times.
 type Subscription interface {
 	Err() <-chan error // returns the error channel
 	Unsubscribe()      // cancels sending of events, closing the error channel
 }
 
-// NewSubscription runs a producer function as a subscription in a new goroutine. The
-// channel given to the producer is closed when Unsubscribe is called. If fn returns an
-// error, it is sent on the subscription's error channel.
 func NewSubscription(producer func(<-chan struct{}) error) Subscription {
 	s := &funcSub{unsub: make(chan struct{}), err: make(chan error, 1)}
 	go func() {
@@ -73,13 +56,6 @@ func (s *funcSub) Err() <-chan error {
 	return s.err
 }
 
-// Resubscribe calls fn repeatedly to keep a subscription established. When the
-// subscription is established, Resubscribe waits for it to fail and calls fn again. This
-// process repeats until Unsubscribe is called or the active subscription ends
-// successfully.
-//
-// Resubscribe applies backoff between calls to fn. The time between calls is adapted
-// based on the error rate, but will never exceed backoffMax.
 func Resubscribe(backoffMax time.Duration, fn ResubscribeFunc) Subscription {
 	s := &resubscribeSub{
 		waitTime:   backoffMax / 10,
@@ -191,13 +167,6 @@ func (s *resubscribeSub) backoffWait() bool {
 	}
 }
 
-// SubscriptionScope provides a facility to unsubscribe multiple subscriptions at once.
-//
-// For code that handle more than one subscription, a scope can be used to conveniently
-// unsubscribe all of them with a single call. The example demonstrates a typical use in a
-// larger program.
-//
-// The zero value is ready to use.
 type SubscriptionScope struct {
 	mu     sync.Mutex
 	subs   map[*scopeSub]struct{}
@@ -209,9 +178,6 @@ type scopeSub struct {
 	s  Subscription
 }
 
-// Track starts tracking a subscription. If the scope is closed, Track returns nil. The
-// returned subscription is a wrapper. Unsubscribing the wrapper removes it from the
-// scope.
 func (sc *SubscriptionScope) Track(s Subscription) Subscription {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
@@ -226,8 +192,6 @@ func (sc *SubscriptionScope) Track(s Subscription) Subscription {
 	return ss
 }
 
-// Close calls Unsubscribe on all tracked subscriptions and prevents further additions to
-// the tracked set. Calls to Track after Close return nil.
 func (sc *SubscriptionScope) Close() {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
@@ -241,8 +205,6 @@ func (sc *SubscriptionScope) Close() {
 	sc.subs = nil
 }
 
-// Count returns the number of tracked subscriptions.
-// It is meant to be used for debugging.
 func (sc *SubscriptionScope) Count() int {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()

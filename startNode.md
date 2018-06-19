@@ -151,13 +151,35 @@ type Config struct {
 	NodeDatabase string `toml:",omitempty"`
 	Protocols []Protocol `toml:"-"`
 	ListenAddr string
-	NAT nat.Interface `toml:",omitempty"` // Natの方式を設定、 UPnPかNat-PMPか先に見つかった方
+	NAT nat.Interface `toml:",omitempty"` // Nat(Network Address Translation)の方式を設定、 UPnPかNat-PMPか先に見つかった方
 	Dialer NodeDialer `toml:"-"`
 	NoDial bool `toml:",omitempty"`
 	EnableMsgEvents bool
 	Logger log.Logger `toml:",omitempty"`
 }
+
+
+func Any() Interface {
+	return startautodisc("UPnP or NAT-PMP", func() Interface {
+		found := make(chan Interface, 2)
+		go func() { found <- discoverUPnP() }()
+		go func() { found <- discoverPMP() }()
+		for i := 0; i < cap(found); i++ {
+			if c := <-found; c != nil {
+				return c
+			}
+		}
+		return nil
+	})
+}
 ```
+
+### UPnP (Universal Plug and Play)
+XML技術をベースに開発された、HTTPを使ったネットワーク機器どうしの相互自動認識方式
+
+### NAT-PMP（NAT ポート・マッピング・プロトコル
+LAN側に接続されている機器からのリクエストに基づきアドレス及びポートのマッピングを自動的に行うためのプロトコル
+
 
 Registerで登録したprotocolのサービスをServer.Config.Protcolsに登録する
 

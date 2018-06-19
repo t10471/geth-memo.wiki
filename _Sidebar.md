@@ -16,6 +16,7 @@
 * [send_web3](send_web3)
 * [transaction](transaction)
 * [execute_transaction](execute_transaction)
+* [transaction_detail](transaction_detail)
 * [jump_table](jump_table)
 
 ## ブロック作成

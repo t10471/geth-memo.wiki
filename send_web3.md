@@ -32,29 +32,45 @@ const transfer = async (address) => {
 
 ```javascript
 { jsonrpc: '2.0',
-  id: 1,
-  method: 'eth_call',
+  id: 3,
+  method: 'eth_sendTransaction',
   params:
-   [ { data: '0x70a08231000000000000000000000000fc49f3aedc6d2f0cab4e0a1ff66913ccf2fe366e',
-       from: undefined,
-       gasPrice: undefined,
+   [ { from: '0x0be26a388d0524eeb0afbc08ee015e08e83e802c',
+       data:
+        '0xa9059cbb000000000000000000000000d986f2cb72530f45bfd575196fbad7064c454ecc0000000000000000000000000000000000000000000000000000000000000064',
+       gasPrice: '0x1',
        gas: undefined,
-       to: '0x09ce7c529fd05ca8e5599f0ed424f48cd2a5424e' },
-     'latest' ] }
-```
+       to: '0xf30a6701ff5e70aabf27f474b3b4ae72563c3217' } ] }
+{```
 
 ## dataの仕組み
 
 ### signatureの作成
 
 ```javascript
-{ constant: true,
-  inputs: [ { name: '_owner', type: 'address' } ],
-  name: 'balanceOf',
-  outputs: [ { name: '', type: 'uint256' } ],
-  payable: false,
-  stateMutability: 'view',
-  type: 'function' }
+    {
+      "constant": false,
+      "inputs": [
+        {
+          "name": "_to",
+          "type": "address"
+        },
+        {
+          "name": "_value",
+          "type": "uint256"
+        }
+      ],
+      "name": "transfer",
+      "outputs": [
+        {
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "payable": false,
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
 ```
 
 上のようなabiのObjectから
@@ -65,7 +81,7 @@ var functionName = utils._jsonInterfaceMethodToString(method) // methodが上の
 var signature = utils.sha3(functionName).slice(0, 10)
 ```
 
-`balanceOf(address)`が`0x70a08231`になる
+`transfer(address,uint256)` が 0xa9059cbbになる
 
 ### 引数の部分
 
@@ -198,4 +214,4 @@ ABICoder.prototype._encodeWithOffset = function (type, solidityType, encoded, of
 var ret = coder.encodeParameters(['address'], ['0xfc49f3aedc6d2f0cab4e0a1ff66913ccf2fe366e']);
 ```
 
-で、 `000000000000000000000000fc49f3aedc6d2f0cab4e0a1ff66913ccf2fe366e` となる
+で、 `000000000000000000000000d986f2cb72530f45bfd575196fbad7064c454ecc0000000000000000000000000000000000000000000000000000000000000064` となる

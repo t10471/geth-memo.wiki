@@ -13,7 +13,7 @@
 * [Service](Service)
 
 ## 呼び出し
-* [call_web3](call_web3)
+* [send_web3](send_web3)
 * [transaction](transaction)
 * [execute_transaction](execute_transaction)
 * [jump_table](jump_table)

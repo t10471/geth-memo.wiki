@@ -1,4 +1,4 @@
-# go-ethereumのソースコードを読み解く
+# go-ethereumのソースコードを読む
 
 ## debug
 

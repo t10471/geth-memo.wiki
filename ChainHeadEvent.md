@@ -66,10 +66,12 @@ func (bc *BlockChain) InsertChain(chain types.Blocks) (int, error) {
 func (bc *BlockChain) insertChain(chain types.Blocks) (int, []interface{}, []*types.Log, error) {...}
 ```
 
+CpuAgentがmine()を成功させた時
+
 ```go
 func (self *worker) wait() {
 	for {
-		// Agentがmineを成功した時にこのイベントが発生する
+		//  CpuAgentがmineを成功した時にこのイベントが発生する
 		for result := range self.recv {
 			...
 			fmt.Println("worker wait result Block.Number() ", result.Block.Number())

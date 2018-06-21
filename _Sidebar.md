@@ -26,6 +26,7 @@
 
 ## Event
 * [ChainHeadEvent](ChainHeadEvent)
+* [ChainEvent](ChainEvent)
 
 ## misc
 * [DB](DB)

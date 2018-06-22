@@ -37,3 +37,22 @@ type Engine interface {
 	APIs(chain ChainReader) []rpc.API
 }
 ```
+
+* Prepare
+* Finalize
+* Seal
+* Seal成功時
+  * 終わり
+* Seal失敗時
+  * VerifyHeaders
+    * Fetcher insert
+    * fetcher validator call VerifyHeader
+  * VerifyHeader
+  * VerifySeal
+    * fetcher inserter
+    * BlockChain InsertChain
+    * BlockChain InsertChain 891
+    * peerSet PeersWithoutBlock
+  * VerifyHeaders
+  * VerifySeal
+  * VerifyUncles

@@ -1,6 +1,6 @@
 # call web3編
 
-## balanceOf(address) を実行するコード
+## transfer(address) を実行するコード
 
 ```javascript
 const Web3 = require('web3');
@@ -10,12 +10,8 @@ web3.eth.defaultAccount=web3.eth.accounts[0];
 const ABI = require("./abi.js").abi;
 
 const ADDRESS = "0x09ce7c529fd05ca8e5599f0ed424f48cd2a5424e";
-const OWNER = "0xfc49f3aedc6d2f0cab4e0a1ff66913ccf2fe366e";
+const OWNER = "0x0be26a388d0524eeb0afbc08ee015e08e83e802c";
 const contract = new web3.eth.Contract(ABI, ADDRESS);
-
-const getBalance = async (address) => {
-    return await contract.methods.balanceOf(address).call();
-};
 
 const transfer = async (address) => {
     return await contract.methods.transfer(address, 100).send({
@@ -24,7 +20,7 @@ const transfer = async (address) => {
 };
 
 (async () => {
-    console.log(await getBalance(OWNER));
+    console.log(await transfer("0xfc49f3aedc6d2f0cab4e0a1ff66913ccf2fe3661"));
 })();
 ```
 
@@ -35,7 +31,7 @@ const transfer = async (address) => {
   id: 3,
   method: 'eth_sendTransaction',
   params:
-   [ { from: '0x0be26a388d0524eeb0afbc08ee015e08e83e802c',
+   [ { from: '0xd986f2cb72530f45bfd575196fbad7064c454ecc',
        data:
         '0xa9059cbb000000000000000000000000d986f2cb72530f45bfd575196fbad7064c454ecc0000000000000000000000000000000000000000000000000000000000000064',
        gasPrice: '0x1',

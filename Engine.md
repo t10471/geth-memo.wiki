@@ -51,7 +51,6 @@ type Engine interface {
   * VerifySeal
     * fetcher inserter
     * BlockChain InsertChain
-    * BlockChain InsertChain 891
     * peerSet PeersWithoutBlock
   * VerifyHeaders
   * VerifySeal
